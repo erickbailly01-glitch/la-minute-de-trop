@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>La Minute de trop</title>
+<meta name="description" content="Un jeu d’énigmes en 3D, seul, la nuit. Dans la maison Aubret, il y a une minute que les horloges ne comptent pas.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="La Minute">
+<meta name="theme-color" content="#050506">
+<meta property="og:title" content="La Minute de trop">
+<meta property="og:description" content="Nous avons gardé votre place.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+@font-face{font-family:Fell;src:url(lib/im-fell-dw-pica-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Fell;font-style:italic;src:url(lib/im-fell-dw-pica-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:Aurore;src:url(lib/la-belle-aurore-latin-400-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--ink:#eadfc6;--dim:#a99c82;--or:#d3a457;--cy:#8fe9dd;--bg:#050506;--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.45 Fell,Georgia,serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-offset:3px}
+[hidden]{display:none!important}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* commandes */
+.hud{visibility:hidden;opacity:0;transition:opacity .4s}
+.jeu:not(.modal) .hud{visibility:visible;opacity:1}
+.ic{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgb(10 9 10/.42);box-shadow:inset 0 0 0 1px rgb(234 223 198/.28);color:var(--ink)}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ic:active,.it:active{transform:scale(.93)}
+#top{position:fixed;top:calc(var(--t) + 8px);right:calc(var(--r) + 10px);display:flex;gap:8px}
+#bN.new::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--or);transform:translate(16px,-16px)}
+#bB{position:fixed;left:calc(var(--l) + 14px);bottom:calc(var(--b) + 24px);width:60px;height:60px}
+body:not(.sub) #bB{visibility:hidden!important}
+#bW{position:fixed;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 18px);width:76px;height:76px}
+body:not(.montre) #bW{visibility:hidden!important}
+#bW svg{width:46px;height:46px;stroke-width:1.1}
+#bW{background:rgb(10 9 10/.4);box-shadow:inset 0 0 0 1.5px rgb(211 164 87/.75);color:var(--or)}
+.min #bW{color:var(--cy);box-shadow:inset 0 0 0 1.5px var(--cy),0 0 26px rgb(143 233 221/.35)}
+#inv{position:fixed;left:86px;right:102px;bottom:calc(var(--b) + 22px);display:flex;gap:8px;justify-content:center;pointer-events:none}
+.it{pointer-events:auto;width:62px;height:62px;border-radius:12px;background:rgb(10 9 10/.4) center/84% no-repeat;box-shadow:inset 0 0 0 1px rgb(234 223 198/.25);flex:0 1 62px;min-width:44px}
+.it.on{box-shadow:inset 0 0 0 2px var(--or),0 0 18px rgb(211 164 87/.5);background-color:rgb(60 42 18/.6)}
+.it.nw{animation:nw .7s ease-out}@keyframes nw{0%{transform:translateY(-90px) scale(1.7);opacity:0}}
+#cap{position:fixed;left:50%;bottom:calc(var(--b) + 106px);transform:translateX(-50%);width:max-content;max-width:min(88vw,520px);text-align:center;font-style:italic;font-size:19px;line-height:1.3;text-shadow:0 0 8px #000,0 1px 3px #000,0 0 18px #000;opacity:0;transition:opacity .35s;pointer-events:none;text-wrap:balance}
+.jeu:not(.modal) #cap.on{opacity:1}
+.wide #inv{flex-direction:column;left:auto;right:calc(var(--r) + 20px);top:calc(var(--t) + 64px);bottom:calc(var(--b) + 100px);align-items:center;justify-content:flex-end}
+.wide .it{width:54px;height:54px;flex:0 1 54px;min-height:40px}
+.wide #top{right:auto;left:calc(var(--l) + 14px);flex-direction:column}
+.wide #cap{bottom:calc(var(--b) + 14px);max-width:62vw}
+.wide #bB{bottom:calc(var(--b) + 14px)}
+/* fenêtres */
+.win{position:fixed;inset:0;z-index:20;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;background:rgb(3 3 4/.72);padding:calc(var(--t) + 14px) calc(var(--r) + 14px) calc(var(--b) + 14px) calc(var(--l) + 14px);animation:in .25s}
+@keyframes in{0%{opacity:0}}
+.pan{background:#121012;box-shadow:0 0 0 1px rgb(211 164 87/.35),0 20px 60px #000;padding:22px 22px 18px;width:min(100%,440px);max-height:100%;display:flex;flex-direction:column;gap:10px}
+.pan h2,.doc h2{margin:0;font-weight:400;font-size:27px;line-height:1.15}
+.sc{overflow-y:auto;min-height:0;flex:0 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sc p{margin:0 0 .6em}.sc h3{font-weight:400;font-style:italic;color:var(--or);margin:14px 0 6px;font-size:20px}
+.li{display:block;width:100%;text-align:left;min-height:46px;border-bottom:1px solid rgb(234 223 198/.14)}
+.btn{min-height:52px;padding:8px 22px;border:1px solid rgb(234 223 198/.35);background:rgb(12 11 12/.55);font-size:20px;flex:none}
+.btn:active{background:rgb(211 164 87/.25)}
+.go{background:var(--or);color:#1a1005;border-color:var(--or)}
+.doc{background:#d9caa3;color:#2a1b0f;box-shadow:0 20px 60px #000,inset 0 0 60px rgb(90 55 15/.45);width:min(100%,480px);max-height:100%;padding:26px 24px 16px;display:flex;flex-direction:column;gap:12px}
+#dB{white-space:pre-line;font-size:20px;line-height:1.42;margin:0}#dF{font:30px/1 Aurore,cursive;text-align:right;margin:8px 6px 4px}#dF:empty{display:none}
+.doc .btn{border-color:rgb(60 35 10/.5);background:none;align-self:center;color:inherit}
+/* titres */
+#ttl,#chp,#txt,#sgn{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:calc(var(--t) + 20px) 24px calc(var(--b) + 24px)}
+#ttl{justify-content:space-between;background:linear-gradient(#050506b0,#0000 34%,#0000 55%,#050506d0)}
+#ttl h1{font-weight:400;font-size:clamp(44px,13vmin,84px);line-height:.98;margin:3vh 0 6px;text-wrap:balance}#ttl .sub1{margin:0;font-style:italic;color:var(--dim)}
+#tB,#lst,#lB{display:flex;flex-direction:column;gap:10px;width:min(100%,320px)}
+.wide #ttl{align-items:flex-start;text-align:left;padding-left:calc(var(--l) + 48px);background:linear-gradient(90deg,#050506e0,#0000 60%)}.wide #ttl h1{max-width:7em;margin-top:0}
+.wide #lB{display:grid;grid-template-columns:1fr 1fr}.wide #lst{width:min(100%,560px)}.wide #lst .btn{padding:4px 14px;font-size:18px;min-height:46px}
+#chp{opacity:0;transition:opacity .7s;pointer-events:none}#chp.on{opacity:1}#chN{color:var(--or);font-size:26px}#chT{font-size:clamp(34px,9vmin,58px);line-height:1.05;margin:6px 0 10px;text-wrap:balance}#chS{font-style:italic;color:var(--dim)}
+#txt{gap:20px;transition:opacity .6s;background:var(--bg)}#txt.bye{opacity:0}#txt p{margin:0;max-width:26em;font-size:clamp(21px,5.6vmin,28px);line-height:1.35;opacity:0;transition:opacity 1.1s;text-wrap:balance}#txt p.on{opacity:.45}#txt p.on:last-child{opacity:1}
+#sgn{background:var(--bg)}#sF{display:flex;flex-direction:column;gap:20px;width:min(100%,340px)}#sF label{font-size:24px;line-height:1.25}
+#nm{user-select:text;-webkit-user-select:text;background:none;border:0;border-bottom:1px solid var(--dim);text-align:center;font:36px/1.3 Aurore,cursive;padding:4px;width:100%;border-radius:0}
+.noir #wF{background:var(--bg)}#wF .pan{box-shadow:none;background:none;text-align:center;align-items:stretch}
+#fT{font-size:44px!important}
+#ld{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:var(--bg);font-style:italic;color:var(--dim);padding:20px;text-align:center}
+@media (max-height:430px){.pan,.doc{padding:14px 18px 12px;gap:8px;width:min(100%,600px)}#dB{font-size:18px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn{min-height:46px;font-size:18px}#fT{font-size:32px!important}}
+.duo{display:flex;flex-direction:column;gap:10px}@media (max-height:430px){.duo{display:grid}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="cap" role="status"></div>
+<nav id="top" class="hud">
+<button class="ic" id="bN" aria-label="Carnet"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 17a2 2 0 0 1 2-1h12M9 8h6M9 11h4"/></svg></button>
+<button class="ic" id="bH" aria-label="Indice"><svg viewBox="0 0 24 24"><path d="M8.5 9a3.5 3.5 0 1 1 5.2 3c-1.2.7-1.7 1.3-1.7 2.6M12 18.200v.1"/></svg></button>
+<button class="ic" id="bP" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button></nav>
+<button class="ic hud" id="bB" aria-label="Reculer"><svg viewBox="0 0 24 24" style="width:28px;height:28px"><path d="M14 5l-7 7 7 7"/></svg></button>
+<div id="inv" class="hud"></div>
+<button class="ic hud" id="bW" aria-label="Montre : entrer dans la minute ou en sortir"><svg viewBox="0 0 40 44"><circle cx="20" cy="25" r="15"/><circle cx="20" cy="25" r="12.500" opacity=".5"/><path d="M20 10V6M17 3.500h6M20 25h7M20 25l5.500-7"/></svg></button>
+
+<section id="ttl" hidden><div><h1>La Minute de trop</h1><p class="sub1">Une enquête dans la maison Aubret</p></div>
+<div id="tB"><button class="btn go" id="tC">Reprendre</button><button class="btn go" id="tN">Nouvelle partie</button><button class="btn" id="tL">Chapitres</button></div>
+<div id="lst" hidden><div id="lB"></div><button class="btn" id="lX">Retour</button></div></section>
+<section id="chp" hidden><div id="chN"></div><div id="chT"></div><div id="chS"></div></section>
+<section id="txt" hidden></section>
+<section id="sgn" hidden><form id="sF"><label for="nm">À qui la lettre est-elle adressée ?</label><input id="nm" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Votre prénom"><button class="btn go" id="sO">C’est moi</button></form></section>
+
+<div class="win" id="wD" hidden><article class="doc"><h2 id="dT"></h2><div class="sc" id="dS"><p id="dB"></p><p id="dF"></p></div><button class="btn" id="dX">Reposer</button></article></div>
+<div class="win" id="wN" hidden><div class="pan"><h2>Carnet</h2><div class="sc"><h3>Documents</h3><div id="nD"></div><h3>Pistes</h3><div id="nP"></div><h3>Traces lues dans la minute</h3><div id="nT"></div></div><button class="btn" data-x>Fermer</button></div></div>
+<div class="win" id="wH" hidden><div class="pan"><h2>Indice</h2><div class="sc" id="hL"></div><div class="duo"><button class="btn" id="hM">En dire un peu plus</button><button class="btn go" data-x>J’y retourne</button></div></div></div>
+<div class="win" id="wP" hidden><div class="pan"><h2>Pause</h2><div class="duo"><button class="btn go" data-x id="pX">Reprendre</button><button class="btn" id="pS">Couper le son</button><button class="btn" id="pR">Recommencer le chapitre</button><button class="btn" id="pM">Écran titre</button></div></div></div>
+<div class="win" id="wC" hidden><div class="pan"><h2 id="cT"></h2><div class="duo"><button class="btn go" id="cY"></button><button class="btn" data-x id="cN">Pas encore</button></div></div></div>
+<div class="win" id="wF" hidden><div class="pan"><p style="margin:0;font-style:italic;color:var(--dim)">Fin</p><h2 id="fT"></h2><p style="margin:0" id="fE">Traces lues dans la minute : <span id="fN"></span> sur 8</p><p style="margin:0 0 8px;color:var(--dim)" id="fI"></p><div class="duo"><button class="btn go" id="fA"></button><button class="btn" id="fM">Écran titre</button></div></div></div>
+<div id="ld">Quelqu’un allume une lampe…</div>
+<script type="module" src="js/main.js"></script>
+</body></html>
